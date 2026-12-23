@@ -55,7 +55,7 @@ exists to answer this on the real phone before time is spent on anything else.
 | App ID | `com.drachmacollector.screenrecorder` | Must never change, or updates will not install over the old version |
 | Oldest Android supported | 11 (API 30) | Covers the phone even if it was never updated to 12 |
 | Target and compile version | API 36 | Avoids "built for an older Android" warnings; newer rules are handled by version checks |
-| Build tools | Android Gradle Plugin 9.5.x, Gradle 9.6 or newer, JDK 21, Build Tools 36 | Plugin 9.5 needs at least Gradle 9.6.0 and JDK 17. Exact library versions get pinned in milestone 0. |
+| Build tools | Android Gradle Plugin 9.5.x, Gradle 9.6 or newer, JDK 21, Build Tools 36 | Plugin 9.5 needs at least Gradle 9.6.0 and JDK 17. Newest stable versions on 23 December 2026: plugin 9.5.3, Material 1.14.0, Core 1.20.0, Activity 1.13.1. Confirm they build together with API 36 in milestone 0. |
 | Libraries | AndroidX Core, AndroidX Activity, Material Components only | Fewer outside parts means more trust |
 | Video | H.264, 30 frames per second, constant pace | Plays everywhere |
 | Sound | AAC, 48 kHz, stereo, 128 kbps | Plays everywhere |
@@ -239,7 +239,7 @@ Each step is at least one commit, pushed to `main` straight away. Example messag
 
 ### Milestone 0: an empty app that installs
 
-- [ ] Allow `dl.google.com` in the cloud environment. Google's Android tools and libraries come from there.
+- [x] Allow `dl.google.com` in the cloud environment. Google's Android tools and libraries come from there.
 - [ ] Create the project and pin exact versions. "Add an empty screen recorder app"
 - [ ] Ignore keys, builds and videos in Git. "Keep private files out of the project"
 - [ ] Build and test on GitHub after each push. "Build the app automatically on GitHub"
