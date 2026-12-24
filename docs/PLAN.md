@@ -1,6 +1,7 @@
 # Screen Recorder: build plan
 
-Status: milestone 1 is built and works on an Android 12 emulator. Waiting for the first test on the real phone.
+Status: milestones 1 to 5 are built, apart from the items still open below. The owner confirmed on the real phone
+that the first version records Instagram with sound. Everything after that has only been tested on an emulator.
 Target phone: Samsung Galaxy M21 (SM-M215F), Android 12, One UI Core 4.1.
 
 ## 1. What we are building
@@ -24,11 +25,14 @@ A small app that adds a **Screen recorder** button to the quick settings panel.
 - Sound from the phone itself, not through the microphone
 - Optional microphone, for talking over a video
 - Normal use of the phone during recording
+- Small floating controls next to the chosen area: move, pause, stop, delete
+- A large notification with pause, stop and delete
+- A list of all recordings in the app, with trim, cut out a piece, share and delete
 - MP4 files that WhatsApp, Gallery and other apps open
 
 ### Will not have
 
-Internet access, ads, accounts, tracking, payments, rating pop-ups, video editing, or live streaming.
+Internet access, ads, accounts, tracking, payments, rating pop-ups, or live streaming.
 
 ## 2. Limits set by Android
 
@@ -42,9 +46,7 @@ These are not bugs, and the app cannot remove them.
 | An app may refuse to share its sound | The video would be silent | Notice the silence, tell the user, and offer the microphone instead. |
 | Anything drawn on screen gets recorded | A floating Stop button would be in full-screen videos | No floating button in full-screen mode. |
 
-**Biggest unknown: does Instagram allow its sound to be recorded?** Android allows it by default for
-modern apps, but an app can opt out, and no reliable source settles it for Instagram. Milestone 1
-exists to answer this on the real phone before time is spent on anything else.
+**Answered on 24 December 2026:** Instagram allows its sound to be recorded on this phone.
 
 ## 3. Choices already made
 
@@ -94,26 +96,32 @@ screen-recorder/
   app/src/main/AndroidManifest.xml
   app/src/main/java/com/drachmacollector/screenrecorder/
     tile/RecordTileService.kt        quick settings button
-    ui/HomeActivity.kt               guide and first-time setup
-    ui/PanelActivity.kt              permission box, later the options card
-    ui/AreaPickerView.kt             (later) drag-to-choose area
-    overlay/CountdownOverlay.kt      (later) 3-2-1 window
-    overlay/AreaFrameOverlay.kt      (later) thin outline around the chosen area
+    ui/HomeActivity.kt               list of recordings
+    ui/PanelActivity.kt              options card and permission box
+    ui/AreaPickerView.kt             drag-to-choose area
+    ui/EditorActivity.kt             play, trim and cut
+    ui/TrimBar.kt                    strip with the two handles
+    ui/VideoActions.kt               share and delete
+    overlay/OverlayWindow.kt         rules for windows that float above other apps
+    overlay/CountdownOverlay.kt      3-2-1 window
+    overlay/ControlsOverlay.kt       outline and floating controls
+    area/Area.kt, BarPlace.kt        crop maths and where the controls fit
+    area/Screen.kt                   real size of the screen
+    edit/VideoCutter.kt, Part.kt     cutting without re-encoding
     record/RecorderController.kt     single source of truth for the current state
     record/RecorderService.kt        foreground service
     record/Recording.kt              joins the parts below into one recording
-    record/GlRenderer.kt             draws the screen at a steady pace, later crops it
+    record/GlRenderer.kt             crops and draws at a steady pace
     record/VideoEncoder.kt           H.264
     record/VideoSize.kt              picks a size the phone supports
     record/SoundRecorder.kt          phone sound and AAC
     record/SoundTimeline.kt          keeps sound in step
     record/Mp4Writer.kt              MediaMuxer wrapper
-    record/RecordingClock.kt         shared time, later including pauses
-    save/EndTrimmer.kt               (later) removes the untidy ending
+    record/RecordingClock.kt         shared time, without the pauses
+    save/SavedVideos.kt              the list of recordings
     save/VideoSaver.kt               writes to Movies/Screen Recorder
     save/RecordingNotifications.kt   recording and saved notifications
-    settings/RecorderSettings.kt     (later) remembers the last choices
-    util/AreaMath.kt                 (later) pure crop maths, fully unit tested
+    settings/RecorderSettings.kt     remembers the last choices
   app/src/test/                      fast tests, no phone needed
   app/src/androidTest/               emulator tests
 .github/workflows/build.yml          builds, tests and publishes the APK
@@ -192,7 +200,7 @@ For smaller areas, scale the bitrate with the number of pixels, with a floor of 
 - Custom shows a box with corner and edge handles over the open app. Minimum size is 160 x 160 pixels.
 - Use real screen coordinates that include the status bar, navigation bar and camera cutout. A layout
   offset here is the most likely cause of a shifted crop.
-- `AreaMath` turns the box into texture coordinates, taking the `SurfaceTexture` matrix and upside-down
+- `Area` turns the box into texture coordinates, taking the `SurfaceTexture` matrix and upside-down
   Y axis into account. Unit test all corners, all edges and all four rotations.
 - The size is fixed when recording starts, because an MP4 has one frame size. The *position* can still
   move (milestone 5).
@@ -269,38 +277,52 @@ Speed, 1080 quality, Instagram and the button itself still need the real phone.
 
 ### Milestone 2: card and countdown
 
-- [ ] Options card. "Add the options card"
-- [ ] Remember choices. "Remember the last used options"
-- [ ] Countdown. "Add the 3-2-1 countdown before recording"
-- [ ] Quality choice. "Add a smaller file size option"
+- [x] Options card. "Add the options card"
+- [x] Remember choices. "Remember the last used options"
+- [x] Countdown. "Add the 3-2-1 countdown before recording"
+- [x] Quality choice. "Add a smaller file size option"
 - [ ] Microphone choice. "Add an option to record the microphone"
 
 **Done when:** the countdown never appears in a video, and the app underneath can be scrolled during it.
 
 ### Milestone 3: stopping, saving and sharing
 
-- [ ] Stop from the button, notification or lock key. "Add three easy ways to stop recording"
-- [ ] Cut the ending. "Remove the notification panel from the end of videos"
-- [ ] Saved notification. "Add share, play and delete after saving"
-- [ ] Silent sound warning. "Warn when an app blocks sound recording"
+- [x] Stop from the button, notification or lock key. "Add three easy ways to stop recording"
+- [x] Cut the ending. "Remove the notification panel from the end of videos"
+- [x] Saved notification. "Add share, play and delete after saving"
+- [x] Silent sound warning. "Warn when an app blocks sound recording"
 
 **Done when:** ten recordings stopped from the panel never show the panel at the end.
 
 ### Milestone 4: choose an area
 
-- [ ] Crop maths and tests. "Add the maths for cropping the screen"
-- [ ] Cropped video. "Record only part of the screen"
-- [ ] Area picker. "Let the user drag to choose an area"
+- [x] Crop maths and tests. "Add the maths for cropping the screen"
+- [x] Cropped video. "Record only part of the screen"
+- [x] Area picker. "Let the user drag to choose an area"
 - [ ] No status bar preset. "Add an option to hide the status bar"
-- [ ] Area outline. "Show a thin outline around the recorded area"
+- [x] Area outline. "Show a thin outline around the recorded area"
 
 **Done when:** the saved picture matches the box to within 2 pixels on every side, and the outline is not in it.
 
+### Added at the owner's request: recordings list and editor
+
+- [x] List of recordings when the app opens, newest first
+- [x] Trim: keep only the chosen part
+- [x] Cut out: remove a piece from the middle
+- [x] Save as a new video, or replace the original
+- [x] Share and delete
+
+Edits copy the video without re-encoding, so they are quick and lose no quality. A part can only begin on a
+complete picture. New recordings have one every half second, and the handle jumps to the exact spot.
+
+**Emulator results, 24 December 2026:** crop exact to the pixel, no outline in the video, taps reach the app
+underneath, a 4 second pause left no gap, sound and picture within 40 ms after pausing and cutting.
+
 ### Milestone 5: move and pause
 
-- [ ] Move the box while recording, with a small handle outside the area. "Allow the area to be moved while recording"
-- [ ] If there is no room outside the area, hide the handle and keep the position fixed.
-- [ ] Pause and resume from the notification. "Add pause and resume"
+- [x] Move the box while recording, with a small handle outside the area. "Allow the area to be moved while recording"
+- [x] If there is no room outside the area, hide the handle and keep the position fixed.
+- [x] Pause and resume from the notification. "Add pause and resume"
 
 **Done when:** a recording with three pauses has no gaps, jumps or drift between sound and picture.
 
@@ -386,7 +408,6 @@ emulator itself, so these run only on GitHub.
 
 | Risk | How likely | Plan |
 |---|---|---|
-| Instagram blocks its sound | Unknown | Tested first, in milestone 1. Fall back to the microphone. |
 | Taps blocked by our own windows | Medium | Follow the opacity rules in section 5 and check Logcat. |
 | Samsung closes the app during long recordings | Medium | Foreground service, plus the battery guide. |
 | Samsung does not report the panel opening | Medium | Cut a fixed 1.5 seconds instead. |
