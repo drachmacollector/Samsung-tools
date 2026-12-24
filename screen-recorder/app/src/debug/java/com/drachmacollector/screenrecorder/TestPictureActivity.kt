@@ -1,5 +1,6 @@
 package com.drachmacollector.screenrecorder
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.graphics.Canvas
 import android.graphics.Color
@@ -8,12 +9,14 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.os.Bundle
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import kotlin.math.PI
 import kotlin.math.sin
 
 /** Shows four coloured corners and plays a steady tone, so a test can check what was recorded. */
+@SuppressLint("ClickableViewAccessibility")
 class TestPictureActivity : Activity() {
     private var tone: AudioTrack? = null
 
@@ -23,6 +26,7 @@ class TestPictureActivity : Activity() {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
+        window.decorView.windowInsetsController?.hide(android.view.WindowInsets.Type.systemBars())
         setContentView(object : View(this) {
             private val paint = Paint()
             override fun onDraw(canvas: Canvas) {
@@ -32,6 +36,11 @@ class TestPictureActivity : Activity() {
                 fill(canvas, Color.GREEN, x, 0f, width.toFloat(), y)
                 fill(canvas, Color.BLUE, 0f, y, x, height.toFloat())
                 fill(canvas, Color.WHITE, x, y, width.toFloat(), height.toFloat())
+            }
+
+            override fun onTouchEvent(event: MotionEvent): Boolean {
+                if (event.actionMasked == MotionEvent.ACTION_DOWN) taps++
+                return true
             }
 
             private fun fill(canvas: Canvas, color: Int, l: Float, t: Float, r: Float, b: Float) {
@@ -59,5 +68,10 @@ class TestPictureActivity : Activity() {
     override fun onDestroy() {
         tone?.release()
         super.onDestroy()
+    }
+
+    companion object {
+        @Volatile
+        var taps = 0
     }
 }
