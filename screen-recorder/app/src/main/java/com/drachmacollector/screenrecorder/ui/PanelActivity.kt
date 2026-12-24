@@ -9,6 +9,8 @@ import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Bundle
 import com.drachmacollector.screenrecorder.record.RecorderController
+import com.drachmacollector.screenrecorder.settings.Quality
+import com.drachmacollector.screenrecorder.settings.RecordingOptions
 
 /** A see-through screen over the current app that asks Android for permission to record. */
 class PanelActivity : Activity() {
@@ -47,7 +49,7 @@ class PanelActivity : Activity() {
     @Deprecated("The newer way needs an extra library.")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (requestCode == ASK_RECORD && resultCode == RESULT_OK && data != null) {
-            RecorderController.start(this, resultCode, data)
+            RecorderController.start(this, resultCode, data, RecordingOptions(null, 0, Quality.HIGH))
         }
         finish()
     }

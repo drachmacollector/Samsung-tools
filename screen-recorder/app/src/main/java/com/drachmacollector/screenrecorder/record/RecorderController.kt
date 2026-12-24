@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
+import com.drachmacollector.screenrecorder.settings.RecordingOptions
 import java.util.concurrent.CopyOnWriteArraySet
 
 /** The one place that knows what the recorder is doing. Everything else asks it or listens to it. */
@@ -25,8 +26,8 @@ object RecorderController {
     fun removeListener(listener: () -> Unit) = listeners.remove(listener)
 
     /** [resultCode] and [permission] come from Android's own permission box. */
-    fun start(context: Context, resultCode: Int, permission: Intent) {
-        context.startForegroundService(RecorderService.startIntent(context, resultCode, permission))
+    fun start(context: Context, resultCode: Int, permission: Intent, options: RecordingOptions) {
+        context.startForegroundService(options.putInto(RecorderService.startIntent(context, resultCode, permission)))
     }
 
     fun stop(context: Context) {

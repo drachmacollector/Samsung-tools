@@ -18,6 +18,8 @@ import com.drachmacollector.screenrecorder.R
 import com.drachmacollector.screenrecorder.record.RecorderController.State
 import com.drachmacollector.screenrecorder.save.RecordingNotifications
 import com.drachmacollector.screenrecorder.save.VideoSaver
+import com.drachmacollector.screenrecorder.settings.Quality
+import com.drachmacollector.screenrecorder.settings.RecordingOptions
 import java.io.File
 import java.time.LocalDateTime
 import java.util.concurrent.Executors
@@ -33,6 +35,7 @@ class RecorderService : Service() {
     private var file: File? = null
     private var startedAt = LocalDateTime.now()
     private var withSound = false
+    private var options = RecordingOptions(null, 0, Quality.HIGH)
 
     private val projectionEnded = object : MediaProjection.Callback() {
         override fun onStop() = stopAndSave()
@@ -55,6 +58,7 @@ class RecorderService : Service() {
 
     private fun prepare(intent: Intent) {
         RecorderController.state = State.STARTING
+        options = RecordingOptions.from(intent)
         try {
             startForeground(
                 RecordingNotifications.RECORDING_ID, notifications.recording(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION,
@@ -80,7 +84,7 @@ class RecorderService : Service() {
             startedAt = LocalDateTime.now()
             withSound = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
             val target = File(filesDir, "unfinished.mp4").also { file = it }
-            recording = Recording(this, projection, target, withSound) { problem ->
+            recording = Recording(this, projection, target, withSound, options) { problem ->
                 Log.e(TAG, "Recording was interrupted", problem)
                 main.post(::stopAndSave)
             }

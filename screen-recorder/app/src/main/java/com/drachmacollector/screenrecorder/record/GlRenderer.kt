@@ -10,6 +10,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
 import android.view.Surface
+import com.drachmacollector.screenrecorder.area.Area
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
@@ -22,8 +23,9 @@ import java.util.concurrent.CountDownLatch
 class GlRenderer(
     private val output: Surface,
     private val outputSize: VideoSize,
-    sourceWidth: Int,
-    sourceHeight: Int,
+    private val sourceWidth: Int,
+    private val sourceHeight: Int,
+    area: Area,
     private val clock: RecordingClock,
     private val onError: (Exception) -> Unit,
 ) {
@@ -37,7 +39,7 @@ class GlRenderer(
     private var program = 0
     private val textureMatrix = FloatArray(16)
     private val corners = floats(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)
-    private val textureCorners = floats(0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f)
+    private val textureCorners = floats(*area.textureCorners(sourceWidth, sourceHeight))
 
     private var newPicture = false
     private var hasPicture = false
@@ -50,7 +52,7 @@ class GlRenderer(
 
     init {
         try {
-            runAndWait { setUp(sourceWidth, sourceHeight) }
+            runAndWait(::setUp)
         } catch (e: Exception) {
             stop()
             throw e
@@ -62,6 +64,11 @@ class GlRenderer(
             startTime = SystemClock.uptimeMillis()
             tick()
         }
+    }
+
+    /** Records a different part of the screen from the next frame on. The size must stay the same. */
+    fun moveTo(area: Area) {
+        handler.post { textureCorners.apply { put(area.textureCorners(sourceWidth, sourceHeight)).rewind() } }
     }
 
     /** Stops drawing. No more frames reach the encoder once this returns. */
@@ -111,7 +118,7 @@ class GlRenderer(
         check(EGL14.eglSwapBuffers(display, eglSurface)) { "Could not draw a frame: ${EGL14.eglGetError()}" }
     }
 
-    private fun setUp(sourceWidth: Int, sourceHeight: Int) {
+    private fun setUp() {
         display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
         val version = IntArray(2)
         check(EGL14.eglInitialize(display, version, 0, version, 1)) { "Graphics could not start" }
@@ -205,7 +212,7 @@ class GlRenderer(
     }
 
     private fun floats(vararg values: Float): FloatBuffer =
-        ByteBuffer.allocateDirect(values.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer().apply { put(values).flip() }
+        ByteBuffer.allocateDirect(values.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer().apply { put(values).rewind() }
 
     private companion object {
         const val VERTEX_SHADER = """
