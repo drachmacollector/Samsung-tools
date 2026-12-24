@@ -1,0 +1,17 @@
+# Build output
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.apk
+
+# Keys and passwords
+*.jks
+*.keystore
+*.p12
+*.base64
+keystore.properties
+
+# Recordings
+*.mp4
