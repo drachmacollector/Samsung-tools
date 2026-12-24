@@ -55,6 +55,7 @@ class RecordingTest {
         // Skips Android's permission box, which a test cannot rely on tapping.
         shell("appops set ${app.packageName} PROJECT_MEDIA allow")
         shell("appops set ${app.packageName} SYSTEM_ALERT_WINDOW allow")
+        shell("settings put secure immersive_mode_confirmations confirmed")
         app.contentResolver.delete(VIDEOS, null, null)
         settings.askedForFloating = true
         settings.countdownSeconds = 0
@@ -109,6 +110,7 @@ class RecordingTest {
         settings.useArea = true
         settings.area = area
         val video = record(seconds = 4) {
+            Thread.sleep(1_000)
             shot("recording-area")
             shell("input tap ${area.left + 60} ${area.top + 60}")
             Thread.sleep(300)
@@ -203,14 +205,16 @@ class RecordingTest {
         Thread.sleep(500)
 
         settings.countdownSeconds = 3
+        settings.useArea = false
         val video = record(seconds = 2, during = {
             shell("cmd statusbar expand-notifications")
-            Thread.sleep(1_500)
+            Thread.sleep(4_000)
             shot("notification")
             shell("cmd statusbar collapse")
             Thread.sleep(700)
         }, countdown = { Thread.sleep(1_800); shot("countdown") })
         shell("cmd statusbar expand-notifications")
+        Thread.sleep(1_500)
         Thread.sleep(1_500)
         shot("saved")
         shell("cmd statusbar collapse")

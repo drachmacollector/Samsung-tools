@@ -6,6 +6,6 @@ adb logcat -c
 ./gradlew connectedDebugAndroidTest
 result=$?
 adb logcat -d > /tmp/log.txt
-grep -E "RESULT|AndroidRuntime|TestRunner|Recording|RecorderService|VideoEncoder|SoundRecorder|VideoSaver|EditorActivity|MPEG4Writer|occlusion" /tmp/log.txt | grep -v SHOT | tail -200
+grep -E "RESULT|FATAL|TestRunner|[EW] (RecorderService|Recording|VideoEncoder|SoundRecorder|VideoSaver|EditorActivity) *:|Untrusted touch" /tmp/log.txt | grep -v SHOT | tail -300
 grep -oE "SHOT *: .*" /tmp/log.txt
 exit $result
