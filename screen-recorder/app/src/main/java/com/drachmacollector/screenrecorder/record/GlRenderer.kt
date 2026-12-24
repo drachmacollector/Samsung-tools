@@ -101,12 +101,13 @@ class GlRenderer(
             hasPicture = true
         }
         if (!hasPicture) return
+        val time = clock.nextFrame() ?: return
 
         GLES20.glViewport(0, 0, outputSize.width, outputSize.height)
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
         GLES20.glUniformMatrix4fv(GLES20.glGetUniformLocation(program, "matrix"), 1, false, textureMatrix, 0)
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
-        EGLExt.eglPresentationTimeANDROID(display, eglSurface, clock.startOrElapsedNanos())
+        EGLExt.eglPresentationTimeANDROID(display, eglSurface, time)
         check(EGL14.eglSwapBuffers(display, eglSurface)) { "Could not draw a frame: ${EGL14.eglGetError()}" }
     }
 

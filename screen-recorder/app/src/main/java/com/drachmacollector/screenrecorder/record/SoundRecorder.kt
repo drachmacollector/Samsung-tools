@@ -94,15 +94,15 @@ class SoundRecorder(projection: MediaProjection, private val writer: Mp4Writer, 
             while (running) {
                 val count = record.read(buffer, 0, buffer.size, AudioRecord.READ_NON_BLOCKING)
                 check(count >= 0) { "Sound could not be read: $count" }
-                val start = clock.startNanos
                 if (count > 0) {
                     val frames = count / CHANNELS
                     framesRead += frames
-                    if (start != null) add(buffer, frames, startOf(frames) - start)
+                    // Sound from before the video or from a pause is dropped.
+                    clock.videoTime(startOf(frames))?.let { add(buffer, frames, it) }
                 } else {
                     // Nothing arrived. Add silence if that goes on for too long.
-                    if (start != null) {
-                        val now = System.nanoTime() - start
+                    val now = clock.videoTime(System.nanoTime())
+                    if (now != null) {
                         if (now - timeline.written * 1_000_000_000 / SAMPLE_RATE > LATE_NANOS) {
                             encodeSilence(timeline.fillTo(now - LATE_NANOS / 2))
                         }
