@@ -20,11 +20,11 @@ class PanelActivity : Activity() {
             return
         }
         if (savedInstanceState != null) return
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            askToRecord()
-        } else {
-            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), ASK_SOUND)
-        }
+        val missing = buildList {
+            add(Manifest.permission.RECORD_AUDIO)
+            if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
+        }.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isEmpty()) askToRecord() else requestPermissions(missing.toTypedArray(), ASK_FIRST_TIME)
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, results: IntArray) {
@@ -53,7 +53,7 @@ class PanelActivity : Activity() {
     }
 
     private companion object {
-        const val ASK_SOUND = 1
+        const val ASK_FIRST_TIME = 1
         const val ASK_RECORD = 2
     }
 }

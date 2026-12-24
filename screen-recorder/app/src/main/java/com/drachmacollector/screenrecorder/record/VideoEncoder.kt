@@ -30,7 +30,7 @@ class VideoEncoder(
     init {
         try {
             val caps = codec.codecInfo.getCapabilitiesForType(MIME)
-            val video = caps.videoCapabilities
+            val video = checkNotNull(caps.videoCapabilities)
             size = VideoSize.choose(
                 sourceWidth, sourceHeight, shortSide, video.widthAlignment, video.heightAlignment,
             ) { w, h -> video.isSizeSupported(w, h) }
@@ -99,7 +99,7 @@ class VideoEncoder(
             setInteger(MediaFormat.KEY_COLOR_STANDARD, MediaFormat.COLOR_STANDARD_BT709)
             setInteger(MediaFormat.KEY_COLOR_RANGE, MediaFormat.COLOR_RANGE_LIMITED)
             setInteger(MediaFormat.KEY_COLOR_TRANSFER, MediaFormat.COLOR_TRANSFER_SDR_VIDEO)
-            if (caps.encoderCapabilities.isBitrateModeSupported(EncoderCapabilities.BITRATE_MODE_VBR)) {
+            if (checkNotNull(caps.encoderCapabilities).isBitrateModeSupported(EncoderCapabilities.BITRATE_MODE_VBR)) {
                 setInteger(MediaFormat.KEY_BITRATE_MODE, EncoderCapabilities.BITRATE_MODE_VBR)
             }
             if (highProfile) {
