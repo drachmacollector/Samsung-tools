@@ -11,7 +11,7 @@
 
     <LinearLayout
         android:id="@+id/card"
-        android:layout_width="300dp"
+        android:layout_width="328dp"
         android:layout_height="wrap_content"
         android:background="@drawable/panel_dark"
         android:clickable="true"
@@ -72,6 +72,7 @@
             <TextView
                 android:id="@+id/start"
                 android:layout_width="84dp"
+                android:layout_marginStart="8dp"
                 android:layout_height="match_parent"
                 android:background="@drawable/button_red"
                 android:gravity="center"

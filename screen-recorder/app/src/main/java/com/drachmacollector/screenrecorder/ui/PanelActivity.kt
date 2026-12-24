@@ -45,6 +45,7 @@ class PanelActivity : Activity() {
             card.visibility = if (dragging) View.INVISIBLE else View.VISIBLE
             if (!dragging) {
                 settings.area = picker.area
+                showHint()
                 placeCard()
             }
         }
@@ -84,7 +85,14 @@ class PanelActivity : Activity() {
         findViewById<TextView>(R.id.countdown).text =
             if (seconds == 0) getString(R.string.no_countdown) else getString(R.string.countdown_seconds, seconds)
         findViewById<TextView>(R.id.quality).setText(if (settings.quality == Quality.HIGH) R.string.quality_high else R.string.quality_small)
+        showHint()
         placeCard()
+    }
+
+    /** Says where the controls will be if they cannot float next to the box. */
+    private fun showHint() {
+        val noRoom = !settings.useArea || ControlsOverlay.placeFor(picker.area, screen, resources.displayMetrics.density) == null
+        findViewById<View>(R.id.hint).visibility = if (noRoom) View.VISIBLE else View.GONE
     }
 
     /** Puts the card below the box, above it, or inside it, whichever fits. */
@@ -93,10 +101,6 @@ class PanelActivity : Activity() {
         if (height == 0) return
         val gap = (12 * resources.displayMetrics.density).toInt()
         val lowest = screen.height - screen.bottomBar - gap - height
-        val hint = findViewById<View>(R.id.hint)
-        val noRoom = !settings.useArea || ControlsOverlay.placeFor(picker.area, screen, resources.displayMetrics.density) == null
-        hint.visibility = if (noRoom) View.VISIBLE else View.GONE
-
         card.x = (screen.width - card.width) / 2f
         val area = picker.area
         card.y = when {
