@@ -80,6 +80,7 @@ class RecorderService : Service() {
     private fun prepare(intent: Intent) {
         RecorderController.state = State.STARTING
         options = RecordingOptions.from(intent)
+        RecordingNotifications.hideSaved(this)
         try {
             startForeground(
                 RecordingNotifications.RECORDING_ID, notifications.current(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION,
