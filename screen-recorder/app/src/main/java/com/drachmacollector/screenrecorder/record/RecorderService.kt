@@ -37,6 +37,9 @@ class RecorderService : Service() {
     private var withSound = false
     private var options = RecordingOptions(null, 0, Quality.HIGH)
 
+    private val disarm = Runnable { RecorderController.deleteArmed = false }
+    private val showState: () -> Unit = ::updateNotification
+
     private val projectionEnded = object : MediaProjection.Callback() {
         override fun onStop() = stopAndSave()
     }
@@ -44,14 +47,21 @@ class RecorderService : Service() {
     override fun onCreate() {
         super.onCreate()
         notifications = RecordingNotifications(this)
+        RecorderController.addListener(showState)
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
-            START -> if (RecorderController.state == State.IDLE) prepare(intent)
-            STOP -> if (RecorderController.state == State.IDLE) stopSelf() else stopAndSave()
+        val action = intent?.action
+        when {
+            action == START && RecorderController.state == State.IDLE -> prepare(intent)
+            RecorderController.state == State.IDLE -> stopSelf()
+            action == STOP -> stopAndSave()
+            action == STOP_FROM_PANEL -> stopAndSave(fromPanel = true)
+            action == PAUSE -> pause()
+            action == RESUME -> resume()
+            action == DELETE -> delete()
         }
         return START_NOT_STICKY
     }
@@ -61,7 +71,7 @@ class RecorderService : Service() {
         options = RecordingOptions.from(intent)
         try {
             startForeground(
-                RecordingNotifications.RECORDING_ID, notifications.recording(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION,
+                RecordingNotifications.RECORDING_ID, notifications.current(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION,
             )
             @Suppress("DEPRECATION") // The replacement does not exist on Android 12.
             val permission = intent.getParcelableExtra<Intent>(PERMISSION) ?: error("No permission to record")
@@ -86,30 +96,63 @@ class RecorderService : Service() {
             val target = File(filesDir, "unfinished.mp4").also { file = it }
             recording = Recording(this, projection, target, withSound, options) { problem ->
                 Log.e(TAG, "Recording was interrupted", problem)
-                main.post(::stopAndSave)
+                main.post { stopAndSave() }
             }
+            RecorderController.clock = recording?.clock
             RecorderController.state = State.RECORDING
         } catch (e: Exception) {
             fail(e)
         }
     }
 
-    private fun stopAndSave() {
-        when (RecorderController.state) {
-            State.STARTING -> close()
-            State.RECORDING -> {
-                RecorderController.state = State.SAVING
-                getSystemService(NotificationManager::class.java)
-                    .notify(RecordingNotifications.RECORDING_ID, notifications.saving())
-                val recording = recording ?: return close()
-                val file = file ?: return close()
-                worker.execute { finish(recording, file) }
+    private fun pause() {
+        if (RecorderController.state != State.RECORDING) return
+        recording?.clock?.pause()
+        RecorderController.state = State.PAUSED
+    }
+
+    private fun resume() {
+        if (RecorderController.state != State.PAUSED) return
+        recording?.clock?.resume()
+        RecorderController.state = State.RECORDING
+    }
+
+    private fun delete() {
+        when {
+            RecorderController.state == State.STARTING -> close()
+            !RecorderController.deleteArmed -> {
+                RecorderController.deleteArmed = true
+                main.postDelayed(disarm, DELETE_AGAIN_MILLIS)
             }
-            State.IDLE, State.SAVING -> Unit
+            else -> end { recording, file ->
+                recording.finish()
+                file.delete()
+            }
         }
     }
 
-    private fun finish(recording: Recording, file: File) {
+    private fun stopAndSave(fromPanel: Boolean = false) {
+        if (RecorderController.state == State.STARTING) return close()
+        end { recording, file -> save(recording, file) }
+    }
+
+    /** Stops recording and hands the file to [then], away from the main thread. */
+    private fun end(then: (Recording, File) -> Unit) {
+        if (RecorderController.state != State.RECORDING && RecorderController.state != State.PAUSED) return
+        val recording = recording ?: return close()
+        val file = file ?: return close()
+        recording.clock.pause()
+        RecorderController.state = State.SAVING
+        worker.execute {
+            try {
+                then(recording, file)
+            } finally {
+                main.post(::close)
+            }
+        }
+    }
+
+    private fun save(recording: Recording, file: File) {
         try {
             if (recording.finish()) {
                 val video = VideoSaver(this).save(file, startedAt)
@@ -120,8 +163,6 @@ class RecorderService : Service() {
         } catch (e: Exception) {
             Log.e(TAG, "The video could not be saved", e)
             notifications.showFailed(R.string.failed_save)
-        } finally {
-            main.post(::close)
         }
     }
 
@@ -137,12 +178,20 @@ class RecorderService : Service() {
         projection?.stop()
         projection = null
         recording = null
+        RecorderController.clock = null
+        RecorderController.deleteArmed = false
         stopForeground(STOP_FOREGROUND_REMOVE)
         RecorderController.state = State.IDLE
         stopSelf()
     }
 
+    private fun updateNotification() {
+        if (RecorderController.state == State.IDLE) return
+        getSystemService(NotificationManager::class.java).notify(RecordingNotifications.RECORDING_ID, notifications.current())
+    }
+
     override fun onDestroy() {
+        RecorderController.removeListener(showState)
         worker.shutdown()
         super.onDestroy()
     }
@@ -150,7 +199,12 @@ class RecorderService : Service() {
     companion object {
         private const val TAG = "RecorderService"
         private const val START = "start"
-        private const val STOP = "stop"
+        const val STOP = "stop"
+        const val STOP_FROM_PANEL = "stopFromPanel"
+        const val PAUSE = "pause"
+        const val RESUME = "resume"
+        const val DELETE = "delete"
+        private const val DELETE_AGAIN_MILLIS = 3_000L
         private const val RESULT_CODE = "resultCode"
         private const val PERMISSION = "permission"
         private const val SETTLE_MILLIS = 700L
@@ -159,6 +213,6 @@ class RecorderService : Service() {
             Intent(context, RecorderService::class.java).setAction(START)
                 .putExtra(RESULT_CODE, resultCode).putExtra(PERMISSION, permission)
 
-        fun stopIntent(context: Context): Intent = Intent(context, RecorderService::class.java).setAction(STOP)
+        fun intent(context: Context, action: String): Intent = Intent(context, RecorderService::class.java).setAction(action)
     }
 }

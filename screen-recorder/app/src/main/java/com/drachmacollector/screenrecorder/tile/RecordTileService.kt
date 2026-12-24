@@ -17,6 +17,7 @@ class RecordTileService : TileService() {
     private val refresh: () -> Unit = ::showState
 
     override fun onStartListening() {
+        RecorderController.panelOpenedNanos = System.nanoTime()
         RecorderController.addListener(refresh)
         showState()
     }
@@ -28,7 +29,7 @@ class RecordTileService : TileService() {
     override fun onClick() {
         when (RecorderController.state) {
             State.IDLE -> if (isLocked) unlockAndRun(::openPanel) else openPanel()
-            State.STARTING, State.RECORDING -> RecorderController.stop(this)
+            State.STARTING, State.RECORDING, State.PAUSED -> RecorderController.stop(this, fromPanel = true)
             State.SAVING -> Unit
         }
     }
