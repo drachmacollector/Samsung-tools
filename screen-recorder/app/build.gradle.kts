@@ -21,6 +21,24 @@ android {
         versionName = "0.1.${commitCount.get()}"
     }
 
+    // The key is never stored in this project. Without it, release builds come out unsigned.
+    val keyFile = providers.environmentVariable("KEYSTORE_FILE").orNull
+    if (!keyFile.isNullOrEmpty()) {
+        signingConfigs.create("release") {
+            storeFile = file(keyFile)
+            storePassword = providers.environmentVariable("KEYSTORE_PASSWORD").get()
+            keyAlias = "recorder"
+            keyPassword = storePassword
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
