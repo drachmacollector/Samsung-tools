@@ -23,4 +23,18 @@
     <string name="channel_saved">Saved videos</string>
     <string name="home_guide">Add the button to your quick settings:\n\n1. Swipe down twice from the top of the screen.\n2. Tap the three dots, then Edit buttons.\n3. Drag Screen recorder into the panel, then tap Done.\n\nTap the button to start recording. Tap it again to stop. Videos are saved in Movies, Screen Recorder.\n\nThis app cannot use the internet, so your videos stay on your phone.</string>
     <string name="home_start">Record now</string>
+    <string name="choose_area">Choose area</string>
+    <string name="full_screen">Full screen</string>
+    <string name="controls_in_notification">Pause, stop and delete will be in the notification panel, so they stay out of the video.</string>
+    <string name="start">Start</string>
+    <string name="close">Close</string>
+    <string name="countdown_seconds">%1$d s timer</string>
+    <string name="no_countdown">No timer</string>
+    <string name="quality_high">High quality</string>
+    <string name="quality_small">Small file</string>
+    <string name="move_area">Drag to move the area</string>
+    <string name="floating_title">Show controls while recording?</string>
+    <string name="floating_text">The countdown and the small pause and stop buttons float above other apps. Android needs you to allow this once.\n\nOn the next screen, find Screen recorder and turn it on, then go back.</string>
+    <string name="floating_allow">Open settings</string>
+    <string name="not_now">Not now</string>
 </resources>

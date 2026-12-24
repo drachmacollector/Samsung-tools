@@ -8,13 +8,21 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.hardware.display.DisplayManager
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.provider.Settings
 import android.util.Log
+import android.view.Display
+import android.view.WindowManager
 import com.drachmacollector.screenrecorder.R
+import com.drachmacollector.screenrecorder.area.Area
+import com.drachmacollector.screenrecorder.area.Screen
+import com.drachmacollector.screenrecorder.overlay.ControlsOverlay
+import com.drachmacollector.screenrecorder.overlay.CountdownOverlay
 import com.drachmacollector.screenrecorder.record.RecorderController.State
 import com.drachmacollector.screenrecorder.save.RecordingNotifications
 import com.drachmacollector.screenrecorder.save.VideoSaver
@@ -32,6 +40,8 @@ class RecorderService : Service() {
 
     private var projection: MediaProjection? = null
     private var recording: Recording? = null
+    private var countdown: CountdownOverlay? = null
+    private var controls: ControlsOverlay? = null
     private var file: File? = null
     private var startedAt = LocalDateTime.now()
     private var withSound = false
@@ -81,7 +91,39 @@ class RecorderService : Service() {
             granted.registerCallback(projectionEnded, main)
             projection = granted
             // Gives Android's permission box time to slide away, so it is not in the video.
-            main.postDelayed(::begin, SETTLE_MILLIS)
+            main.postDelayed(::countDown, SETTLE_MILLIS)
+        } catch (e: Exception) {
+            fail(e)
+        }
+    }
+
+    private fun countDown() {
+        if (RecorderController.state != State.STARTING) return
+        if (!Settings.canDrawOverlays(this)) {
+            begin()
+            return
+        }
+        try {
+            // Floating windows need a context of their own to know the real size of the screen.
+            val display = getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
+            val floating = createDisplayContext(display)
+                .createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+            val windows = floating.getSystemService(WindowManager::class.java)
+            val screen = Screen.of(windows)
+            val chosen = options.area?.fitted(screen.width, screen.height, Area.SMALLEST)
+            if (chosen != null) {
+                controls = ControlsOverlay(floating, windows, chosen, screen) { recording?.moveTo(it) }
+            }
+            if (options.countdownSeconds == 0) {
+                begin()
+                return
+            }
+            countdown = CountdownOverlay(floating, windows).also {
+                it.show(options.countdownSeconds, chosen ?: Area(0, 0, screen.width, screen.height)) {
+                    // A short wait, so the last number is gone before the first frame.
+                    main.postDelayed(::begin, COUNTDOWN_GONE_MILLIS)
+                }
+            }
         } catch (e: Exception) {
             fail(e)
         }
@@ -100,6 +142,7 @@ class RecorderService : Service() {
             }
             RecorderController.clock = recording?.clock
             RecorderController.state = State.RECORDING
+            controls?.show()
         } catch (e: Exception) {
             fail(e)
         }
@@ -142,6 +185,7 @@ class RecorderService : Service() {
         val recording = recording ?: return close()
         val file = file ?: return close()
         recording.clock.pause()
+        hideFloating()
         RecorderController.state = State.SAVING
         worker.execute {
             try {
@@ -166,6 +210,13 @@ class RecorderService : Service() {
         }
     }
 
+    private fun hideFloating() {
+        countdown?.hide()
+        countdown = null
+        controls?.hide()
+        controls = null
+    }
+
     private fun fail(problem: Exception) {
         Log.e(TAG, "Recording could not start", problem)
         notifications.showFailed(R.string.failed_start)
@@ -174,6 +225,7 @@ class RecorderService : Service() {
 
     private fun close() {
         main.removeCallbacksAndMessages(null)
+        hideFloating()
         projection?.unregisterCallback(projectionEnded)
         projection?.stop()
         projection = null
@@ -208,6 +260,7 @@ class RecorderService : Service() {
         private const val RESULT_CODE = "resultCode"
         private const val PERMISSION = "permission"
         private const val SETTLE_MILLIS = 700L
+        private const val COUNTDOWN_GONE_MILLIS = 200L
 
         fun startIntent(context: Context, resultCode: Int, permission: Intent): Intent =
             Intent(context, RecorderService::class.java).setAction(START)
