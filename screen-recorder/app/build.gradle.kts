@@ -1,3 +1,5 @@
+import com.android.build.api.artifact.SingleArtifact
+
 plugins {
     alias(libs.plugins.android.application)
 }
@@ -27,4 +29,45 @@ android {
 
 dependencies {
     testImplementation(libs.junit)
+}
+
+/** Stops the build if the finished app asks for any permission that is not on this list. */
+abstract class CheckPermissions : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val manifest: RegularFileProperty
+
+    @get:Input
+    abstract val allowed: SetProperty<String>
+
+    @get:OutputFile
+    abstract val result: RegularFileProperty
+
+    @TaskAction
+    fun check() {
+        val found = Regex("<uses-permission[^>]*android:name=\"([^\"]+)\"")
+            .findAll(manifest.get().asFile.readText()).map { it.groupValues[1] }.toSet()
+        val unexpected = found - allowed.get()
+        if (unexpected.isNotEmpty()) throw GradleException("Permissions not allowed in this app: $unexpected")
+        result.get().asFile.writeText(found.sorted().joinToString("\n"))
+    }
+}
+
+val allowedPermissions = setOf(
+    "android.permission.FOREGROUND_SERVICE",
+    "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
+    "android.permission.FOREGROUND_SERVICE_MICROPHONE",
+    "android.permission.RECORD_AUDIO",
+    "android.permission.SYSTEM_ALERT_WINDOW",
+    "android.permission.POST_NOTIFICATIONS",
+)
+
+androidComponents.onVariants { variant ->
+    val name = variant.name.replaceFirstChar { it.uppercase() }
+    val check = tasks.register<CheckPermissions>("check${name}Permissions") {
+        manifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
+        allowed.set(allowedPermissions)
+        result.set(layout.buildDirectory.file("permissions/${variant.name}.txt"))
+    }
+    tasks.matching { it.name == "assemble$name" }.configureEach { dependsOn(check) }
 }
