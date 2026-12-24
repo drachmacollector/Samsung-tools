@@ -31,4 +31,13 @@
         <item name="android:background">@null</item>
         <item name="android:textSize">13sp</item>
     </style>
+
+    <style name="EditorTheme" parent="@android:style/Theme.DeviceDefault">
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@color/editor_background</item>
+        <item name="android:statusBarColor">@color/editor_background</item>
+        <item name="android:navigationBarColor">@color/editor_background</item>
+    </style>
 </resources>

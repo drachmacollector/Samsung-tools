@@ -32,6 +32,12 @@
             android:taskAffinity=""
             android:theme="@style/PanelTheme" />
 
+        <activity
+            android:name=".ui.EditorActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode"
+            android:exported="false"
+            android:theme="@style/EditorTheme" />
+
         <service
             android:name=".record.RecorderService"
             android:exported="false"

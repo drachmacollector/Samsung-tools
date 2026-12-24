@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.SystemClock
 import android.view.View
@@ -14,6 +15,8 @@ import com.drachmacollector.screenrecorder.R
 import com.drachmacollector.screenrecorder.record.RecorderController
 import com.drachmacollector.screenrecorder.record.RecorderController.State
 import com.drachmacollector.screenrecorder.record.RecorderService
+import com.drachmacollector.screenrecorder.ui.EditorActivity
+import com.drachmacollector.screenrecorder.ui.VideoActions
 
 class RecordingNotifications(private val context: Context) {
     private val manager = context.getSystemService(NotificationManager::class.java)
@@ -81,27 +84,35 @@ class RecordingNotifications(private val context: Context) {
         PendingIntent.getService(context, 0, RecorderService.intent(context, name), PendingIntent.FLAG_IMMUTABLE)
 
     fun showSaved(video: Uri, silent: Boolean) {
-        val open = Intent(Intent.ACTION_VIEW).setDataAndType(video, "video/mp4").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        val tap = PendingIntent.getActivity(context, 1, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        show(R.string.saved, if (silent) R.string.saved_silent else R.string.saved_where, tap)
+        show(R.string.saved, if (silent) R.string.saved_silent else R.string.saved_where) {
+            setContentIntent(open(10, EditorActivity.intent(context, video)))
+            addAction(action(R.drawable.ic_share, R.string.share, open(11, VideoActions.shareIntent(context, video))))
+            // Opens the app first, which asks before anything is deleted.
+            addAction(action(R.drawable.ic_delete, R.string.delete, open(12, EditorActivity.intent(context, video, delete = true))))
+        }
     }
 
-    fun showFailed(message: Int) = show(R.string.failed, message, null)
+    fun showFailed(message: Int) = show(R.string.failed, message) {}
 
-    private fun show(title: Int, text: Int, tap: PendingIntent?) {
+    private fun open(id: Int, screen: Intent) = PendingIntent.getActivity(
+        context, id, screen.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    private fun action(icon: Int, label: Int, tap: PendingIntent) =
+        Notification.Action.Builder(Icon.createWithResource(context, icon), context.getString(label), tap).build()
+
+    private fun show(title: Int, text: Int, extras: Notification.Builder.() -> Unit) {
         val message = context.getString(text)
-        manager.notify(
-            SAVED_ID,
-            Notification.Builder(context, SAVED)
-                .setSmallIcon(R.drawable.ic_record)
-                .setColor(context.getColor(R.color.accent))
-                .setContentTitle(context.getString(title))
-                .setContentText(message)
-                .setStyle(Notification.BigTextStyle().bigText(message))
-                .setContentIntent(tap)
-                .setAutoCancel(true)
-                .build(),
-        )
+        val notification = Notification.Builder(context, SAVED)
+            .setSmallIcon(R.drawable.ic_record)
+            .setColor(context.getColor(R.color.accent))
+            .setContentTitle(context.getString(title))
+            .setContentText(message)
+            .setStyle(Notification.BigTextStyle().bigText(message))
+            .setAutoCancel(true)
+            .apply(extras)
+            .build()
+        manager.notify(SAVED_ID, notification)
     }
 
     private fun Notification.Builder.setForegroundServiceBehavior() = apply {
@@ -111,6 +122,9 @@ class RecordingNotifications(private val context: Context) {
     companion object {
         const val RECORDING_ID = 1
         private const val SAVED_ID = 2
+
+        fun hideSaved(context: Context) = context.getSystemService(NotificationManager::class.java).cancel(SAVED_ID)
+
         private const val RECORDING = "controls"
         private const val SAVED = "saved"
     }
