@@ -1,6 +1,6 @@
 # Screen Recorder: build plan
 
-Status: planned, nothing built yet.
+Status: milestone 1 is built and works on an Android 12 emulator. Waiting for the first test on the real phone.
 Target phone: Samsung Galaxy M21 (SM-M215F), Android 12, One UI Core 4.1.
 
 ## 1. What we are building
@@ -56,7 +56,7 @@ exists to answer this on the real phone before time is spent on anything else.
 | Oldest Android supported | 11 (API 30) | Covers the phone even if it was never updated to 12 |
 | Target and compile version | API 36 | Avoids "built for an older Android" warnings; newer rules are handled by version checks |
 | Build tools | Android Gradle Plugin 9.5.x, Gradle 9.6 or newer, JDK 21, Build Tools 36 | Plugin 9.5 needs at least Gradle 9.6.0 and JDK 17. Newest stable versions on 23 December 2026: plugin 9.5.3, Material 1.14.0, Core 1.20.0, Activity 1.13.1. Confirm they build together with API 36 in milestone 0. |
-| Libraries | AndroidX Core, AndroidX Activity, Material Components only | Fewer outside parts means more trust |
+| Libraries | None in the app so far. Test tools only. | Fewer outside parts means more trust. Add Material Components only if the options card needs it. |
 | Video | H.264, 30 frames per second, constant pace | Plays everywhere |
 | Sound | AAC, 48 kHz, stereo, 128 kbps | Plays everywhere |
 
@@ -94,24 +94,26 @@ screen-recorder/
   app/src/main/AndroidManifest.xml
   app/src/main/java/com/drachmacollector/screenrecorder/
     tile/RecordTileService.kt        quick settings button
-    ui/HomeActivity.kt               first-time setup and list of permissions
-    ui/PanelActivity.kt              options card and permission box
-    ui/AreaPickerView.kt             drag-to-choose area
-    overlay/CountdownOverlay.kt      3-2-1 window
-    overlay/AreaFrameOverlay.kt      thin outline around the chosen area
-    record/RecorderService.kt        foreground service
+    ui/HomeActivity.kt               guide and first-time setup
+    ui/PanelActivity.kt              permission box, later the options card
+    ui/AreaPickerView.kt             (later) drag-to-choose area
+    overlay/CountdownOverlay.kt      (later) 3-2-1 window
+    overlay/AreaFrameOverlay.kt      (later) thin outline around the chosen area
     record/RecorderController.kt     single source of truth for the current state
-    record/ScreenSource.kt           MediaProjection and VirtualDisplay
-    record/GlCropRenderer.kt         crop, scale, steady frame rate
+    record/RecorderService.kt        foreground service
+    record/Recording.kt              joins the parts below into one recording
+    record/GlRenderer.kt             draws the screen at a steady pace, later crops it
     record/VideoEncoder.kt           H.264
-    record/AudioEngine.kt            capture, mixing, AAC
+    record/VideoSize.kt              picks a size the phone supports
+    record/SoundRecorder.kt          phone sound and AAC
+    record/SoundTimeline.kt          keeps sound in step
     record/Mp4Writer.kt              MediaMuxer wrapper
-    record/RecordingClock.kt         shared time, including pauses
-    save/EndTrimmer.kt               removes the untidy ending
+    record/RecordingClock.kt         shared time, later including pauses
+    save/EndTrimmer.kt               (later) removes the untidy ending
     save/VideoSaver.kt               writes to Movies/Screen Recorder
     save/RecordingNotifications.kt   recording and saved notifications
-    settings/RecorderSettings.kt     remembers the last choices
-    util/AreaMath.kt                 pure crop maths, fully unit tested
+    settings/RecorderSettings.kt     (later) remembers the last choices
+    util/AreaMath.kt                 (later) pure crop maths, fully unit tested
   app/src/test/                      fast tests, no phone needed
   app/src/androidTest/               emulator tests
 .github/workflows/build.yml          builds, tests and publishes the APK
@@ -240,26 +242,29 @@ Each step is at least one commit, pushed to `main` straight away. Example messag
 ### Milestone 0: an empty app that installs
 
 - [x] Allow `dl.google.com` in the cloud environment. Google's Android tools and libraries come from there.
-- [ ] Create the project and pin exact versions. "Add an empty screen recorder app"
-- [ ] Ignore keys, builds and videos in Git. "Keep private files out of the project"
-- [ ] Build and test on GitHub after each push. "Build the app automatically on GitHub"
-- [ ] Fail the build on any unexpected permission. "Stop the build if the app asks for internet access"
-- [ ] Create one permanent signing key, kept outside Git (section 8). "Sign the app so updates install properly"
-- [ ] Publish the APK as a GitHub release. "Publish the app file after each build"
+- [x] Create the project and pin exact versions. "Add an empty screen recorder app"
+- [x] Ignore keys, builds and videos in Git. "Keep private files out of the project"
+- [x] Build and test on GitHub after each push. "Build the app automatically on GitHub"
+- [x] Fail the build on any unexpected permission. "Stop the build if the app asks for internet access"
+- [x] Create one permanent signing key, kept outside Git (section 8). "Sign the app so updates install properly"
+- [ ] (Set up, waits for the owner to add the two secrets from section 8.) Publish the APK as a GitHub release. "Publish the app file after each build"
 
 **Done when:** the APK installs on the phone, and a second build installs over it without uninstalling.
 
 ### Milestone 1: prove the risky parts
 
-- [ ] Quick settings button. "Add the quick settings button"
-- [ ] Permission box and recording service. "Ask Android for permission to record"
-- [ ] Full-screen video. "Record the full screen to a video file"
-- [ ] Phone sound. "Record sound from the phone"
-- [ ] Sound and picture in step. "Keep sound and video in sync"
-- [ ] Save to the phone. "Save videos to the Movies folder"
+- [x] Quick settings button. "Add the quick settings button"
+- [x] Permission box and recording service. "Ask Android for permission to record"
+- [x] Full-screen video. "Record the full screen to a video file"
+- [x] Phone sound. "Record sound from the phone"
+- [x] Sound and picture in step. "Keep sound and video in sync"
+- [x] Save to the phone. "Save videos to the Movies folder"
 
 **Done when, on the real phone:** a 60-second Instagram reel is recorded with picture and sound, scrolling
 works normally throughout, and the file plays in Gallery and sends through WhatsApp.
+**Emulator result, 24 December 2026:** colours correct in all four corners, sound present, sound and picture end
+58 ms apart. The emulator managed 720 x 1520 at about 16 frames per second because it has no video hardware.
+Speed, 1080 quality, Instagram and the button itself still need the real phone.
 **If Instagram's sound is blocked:** stop, tell the owner, and make the microphone the fallback before going on.
 
 ### Milestone 2: card and countdown
@@ -361,7 +366,7 @@ The app must work fully without it.
 state changes, storage limits.
 
 **Emulator tests on GitHub (Android 12):** use the command from section 9 to skip the permission box. Show a
-test screen with coloured corners and play a steady tone, then record it. Use `ffprobe` and `ffmpeg` to check
+test screen with coloured corners and play a steady tone, then record it. Check
 the size, length, frame pace, corner colours, and that sound is present. The cloud workspace cannot run an
 emulator itself, so these run only on GitHub.
 
