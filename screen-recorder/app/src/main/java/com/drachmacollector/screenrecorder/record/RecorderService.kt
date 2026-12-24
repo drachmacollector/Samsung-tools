@@ -21,6 +21,7 @@ import android.view.WindowManager
 import com.drachmacollector.screenrecorder.R
 import com.drachmacollector.screenrecorder.area.Area
 import com.drachmacollector.screenrecorder.area.Screen
+import com.drachmacollector.screenrecorder.edit.Edits
 import com.drachmacollector.screenrecorder.overlay.ControlsOverlay
 import com.drachmacollector.screenrecorder.overlay.CountdownOverlay
 import com.drachmacollector.screenrecorder.record.RecorderController.State
@@ -176,7 +177,11 @@ class RecorderService : Service() {
 
     private fun stopAndSave(fromPanel: Boolean = false) {
         if (RecorderController.state == State.STARTING) return close()
-        end { recording, file -> save(recording, file) }
+        val ending = recording?.clock?.takeIf { fromPanel }?.let { clock ->
+            val opened = clock.videoTime(RecorderController.panelOpenedNanos)?.let { it / 1_000_000 }
+            Edits.tidyEnd(clock.elapsedMillis(), opened)
+        }
+        end { recording, file -> save(recording, file, ending) }
     }
 
     /** Stops recording and hands the file to [then], away from the main thread. */
@@ -196,10 +201,10 @@ class RecorderService : Service() {
         }
     }
 
-    private fun save(recording: Recording, file: File) {
+    private fun save(recording: Recording, file: File, ending: Long?) {
         try {
             if (recording.finish()) {
-                val video = VideoSaver(this).save(file, startedAt)
+                val video = VideoSaver(this).save(file, startedAt, ending)
                 notifications.showSaved(video, silent = withSound && !recording.heardSound)
             } else {
                 notifications.showFailed(R.string.failed_empty)
