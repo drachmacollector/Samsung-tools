@@ -1,4 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Screen recorder</string>
+    <string name="tile_stop">Stop recording</string>
+    <string name="stop">Stop</string>
+    <string name="recording">Recording your screen</string>
+    <string name="saving">Saving your video</string>
+    <string name="saved">Video saved</string>
+    <string name="saved_where">Tap to watch it. It is in Movies, Screen Recorder.</string>
+    <string name="saved_silent">This video has no sound. The app you recorded may block sound recording.</string>
+    <string name="failed">Nothing was saved</string>
+    <string name="failed_start">Recording could not start. Please try again.</string>
+    <string name="failed_empty">The recording was too short.</string>
+    <string name="failed_save">The video could not be saved. Check that the phone has free space.</string>
+    <string name="channel_recording">Recording in progress</string>
+    <string name="channel_saved">Saved videos</string>
+    <string name="home_guide">Add the button to your quick settings:\n\n1. Swipe down twice from the top of the screen.\n2. Tap the three dots, then Edit buttons.\n3. Drag Screen recorder into the panel, then tap Done.\n\nTap the button to start recording. Tap it again to stop. Videos are saved in Movies, Screen Recorder.\n\nThis app cannot use the internet, so your videos stay on your phone.</string>
+    <string name="home_start">Record now</string>
 </resources>

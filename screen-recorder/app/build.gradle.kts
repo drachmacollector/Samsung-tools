@@ -19,6 +19,7 @@ android {
         targetSdk = 36
         versionCode = commitCount.get()
         versionName = "0.1.${commitCount.get()}"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // The key is never stored in this project. Without it, release builds come out unsigned.
@@ -47,6 +48,8 @@ android {
 
 dependencies {
     testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.junit)
 }
 
 /** Stops the build if the finished app asks for any permission that is not on this list. */
